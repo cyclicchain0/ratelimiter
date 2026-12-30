@@ -591,3 +591,11 @@ func BenchmarkAllow(b *testing.B) {
 		}
 	}
 }
+
+func TestConfigErrorMessage(t *testing.T) {
+	err := Config{Limit: 0, Window: time.Second}.Validate()
+	want := "fixedwindow: invalid Limit 0: limit must be at least 1"
+	if err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
+	}
+}

@@ -17,7 +17,7 @@ sets, so their behaviour and cost can be compared directly.
 | 1 | `clock` | Done |
 | 2 | `internal/keyed` | Done |
 | 3 | `fixedwindow` | Done |
-| 4 | `slidinglog` (accuracy oracle) | Planned |
+| 4 | `slidinglog` (accuracy oracle) | Done |
 | 5 | `tokenbucket`, `slidingcounter`, `leakybucket` | Planned |
 | 6 | `harness` (traffic generators, accuracy comparison) | Planned |
 | 7 | `bench` | Planned |

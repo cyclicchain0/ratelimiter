@@ -156,9 +156,10 @@ func (l *Limiter) AllowN(key string, n int) (Result, error) {
 	}, nil
 }
 
-// Evict removes keys whose window has ended. An expired key behaves exactly
-// like a fresh one, so eviction never changes any decision; it only frees
-// memory. Call it periodically if the set of keys is large or unbounded.
+// Evict removes keys whose window has ended. An expired key behaves like a
+// fresh one, so as long as the clock does not move backwards afterwards,
+// eviction never changes a decision; it only frees memory. Call it
+// periodically if the set of keys is large or unbounded.
 func (l *Limiter) Evict() {
 	now := l.clock.Now().UnixNano()
 	l.keys.DeleteFunc(func(_ string, s state) bool {
