@@ -8,7 +8,7 @@ sets, so their behaviour and cost can be compared directly.
 
 - **Module:** `github.com/cyclicchain0/ratelimiter`
 - **Go version:** 1.25+
-- **Storage:** in-memory only (no Redis or other external store)
+- **Storage:** in-memory only 
 
 ## Status
 
@@ -19,11 +19,10 @@ sets, so their behaviour and cost can be compared directly.
 | 3 | `fixedwindow` | Done |
 | 4 | `slidinglog` (accuracy oracle) | Done |
 | 5 | `tokenbucket` | Done |
-| 5 | `slidingcounter`, `leakybucket` | Planned |
+| 5 | `slidingcounter` | Done |
+| 5 | `leakybucket` | Planned |
 | 6 | `harness` (traffic generators, accuracy comparison) | Planned |
 | 7 | `bench` | Planned |
-
-Concurrency limiting and adaptive limiting are deferred.
 
 ## Architecture
 
