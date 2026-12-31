@@ -197,7 +197,26 @@ go test -run '^$' -bench . -count=10 ./internal/keyed > new.txt
 benchstat old.txt new.txt
 ```
 
-The current benchmark in `internal/keyed` compares a single lock with 16 and
-64 shards on a hot key and on 1,000 spread keys. A fuller suite is planned
-(ns/op, allocations, memory per key at 1K, 100K and 1M keys, parallel and
-contended runs).
+The cross-algorithm suite lives in `bench/`. It runs the same scenarios
+against every algorithm:
+
+| Benchmark | What it measures |
+|---|---|
+| `Allow`, `Deny` | The admit and reject paths on one hot key |
+| `Keys` | Parallel traffic over 1K and 100K keys, with 1, 16 and 256 lock shards |
+| `Contended` | Every goroutine on one key, the worst case for locking |
+| `MemoryPerKey` | Heap held per key at 1K, 100K and 1M keys, reported as `B/key` |
+
+```sh
+# The whole suite, with allocations
+go test -run '^$' -bench . -benchmem ./bench
+
+# One scenario across 1, 4 and 16 CPUs
+go test -run '^$' -bench Keys -cpu 1,4,16 ./bench
+
+# Memory per key (one iteration is enough; it is a heap measurement)
+go test -run '^$' -bench MemoryPerKey -benchtime 1x ./bench
+```
+
+`MemoryPerKey` excludes the key strings themselves, so it is the limiter's
+own cost per key: map entry, state and shard overhead.
