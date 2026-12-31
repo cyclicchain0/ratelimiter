@@ -10,20 +10,6 @@ sets, so their behaviour and cost can be compared directly.
 - **Go version:** 1.25+
 - **Storage:** in-memory only 
 
-## Status
-
-| # | Package | State |
-|---|---------|-------|
-| 1 | `clock` | Done |
-| 2 | `internal/keyed` | Done |
-| 3 | `fixedwindow` | Done |
-| 4 | `slidinglog` (accuracy oracle) | Done |
-| 5 | `tokenbucket` | Done |
-| 5 | `slidingcounter` | Done |
-| 5 | `leakybucket` | Planned |
-| 6 | `harness` (traffic generators, accuracy comparison) | Planned |
-| 7 | `bench` | Planned |
-
 ## Architecture
 
 Every algorithm is built from the same three layers. The layers are
