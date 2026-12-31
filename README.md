@@ -10,6 +10,103 @@ sets, so their behaviour and cost can be compared directly.
 - **Go version:** 1.25+
 - **Storage:** in-memory only 
 
+## Using the library
+
+Import one algorithm package, build a limiter once at startup, and call it
+per request. Limiters are safe for concurrent use, so one instance is shared
+by every goroutine.
+
+```sh
+go get github.com/cyclicchain0/ratelimiter@latest
+```
+
+```go
+import (
+	"time"
+
+	"github.com/cyclicchain0/ratelimiter/tokenbucket"
+)
+
+limiter, err := tokenbucket.New(tokenbucket.Config{
+	Rate:     100,         // refill 100 tokens...
+	Per:      time.Second, // ...per second
+	Capacity: 20,          // bursts of up to 20
+	Shards:   64,          // lock shards; 0 or 1 means a single lock
+}, nil) // a nil clock means the real clock
+if err != nil {
+	// A *ConfigError per invalid field, joined; test with errors.Is.
+	log.Fatal(err)
+}
+
+res := limiter.Allow(userID) // key: user ID, API key, IP, ...
+if !res.Allowed {
+	// res.RetryAfter is the exact wait before the same request would succeed.
+}
+```
+
+Every package follows the same shape:
+
+- `New(cfg, clk)` validates the config and returns a `*Limiter`.
+- `Allow(key)` takes one unit; `AllowN(key, n)` takes `n` all together or
+  not at all. A denied request consumes nothing.
+- `AllowN` returns `ErrInvalidN` for `n < 1` and an `ErrExceeds…` error for
+  an `n` above the limit, which could never succeed. Nothing is consumed.
+- `Result` carries `Allowed`, `Remaining` and `RetryAfter`. `leakybucket`
+  adds `Delay`.
+- `Evict()` drops idle keys. Call it periodically (for example from a
+  ticker) if keys are numerous or unbounded. It never changes a decision.
+
+### Choosing an algorithm
+
+| Need | Use | Trade-off |
+|---|---|---|
+| Simplest and cheapest | `fixedwindow` | Can admit up to 2x the limit across a window boundary |
+| Exact limit | `slidinglog` | Memory grows with the limit |
+| Smooth limit, constant memory | `slidingcounter` | Approximate; admits about 10% less than the limit when saturated |
+| Bursts, with a steady average | `tokenbucket` | Burst size and rate are separate settings |
+| Shape outgoing traffic | `leakybucket` | Sleep for `Result.Delay` to keep output within the rate |
+
+### Example: HTTP middleware
+
+The library ships no middleware. It is a few lines:
+
+```go
+func limit(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		res := limiter.Allow(clientKey(r))
+		w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(res.Remaining))
+		if !res.Allowed {
+			secs := int(math.Ceil(res.RetryAfter.Seconds()))
+			w.Header().Set("Retry-After", strconv.Itoa(secs))
+			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+```
+
+### Testing code that uses a limiter
+
+Pass a fake clock to control time instead of sleeping:
+
+```go
+fake := clock.NewFake(time.Unix(0, 0))
+limiter, _ := tokenbucket.New(cfg, fake)
+fake.Advance(200 * time.Millisecond)
+```
+
+### Limits to know
+
+- State lives in one process's memory. Nothing is shared between servers and
+  nothing survives a restart, so each server enforces its own limit. There is
+  no pluggable storage backend (a shared store such as a database or cache
+  would be needed to enforce one limit across servers).
+- Timestamps are converted with `time.Time.UnixNano`, so they must fall
+  between the years 1678 and 2262.
+- Parameters have documented hazards (huge rates, one-nanosecond periods,
+  overflow); see each package's documentation.
+
 ## Architecture
 
 Every algorithm is built from the same three layers. The layers are
